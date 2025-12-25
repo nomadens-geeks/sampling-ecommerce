@@ -5,10 +5,9 @@ import { store } from '../app/store';
 import { useSelector, useDispatch } from 'react-redux';
 import { useState, useEffect } from 'react';
 import { increment, decrement, incrementByAmount } from '../features/counterSlice';
-import { Container, Row, Col } from 'react-bootstrap';
+import { Container, Row, Col, Pagination, Form, InputGroup } from 'react-bootstrap';
 import { ProductCard } from '../components/ProductCard';
 // import { Paginate } from '../components/Paginate';
-import Pagination from 'react-bootstrap/Pagination';
 
 const Products: React.FC = () => {
   // 1. Get the current count from Redux state
@@ -20,20 +19,34 @@ const Products: React.FC = () => {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(0);
-  
+  // const [searchTerm, setSearchTerm] = useState(''); // New state for search
+
+  const [inputValue, setInputValue] = useState(''); // Tracking keystrokes
+  const [activeSearch, setActiveSearch] = useState(''); // Tracking actual search query
+
   const limit = 30;
 
   useEffect(() => {
     setLoading(true);
     const skip = currentPage * limit;
     
-    fetch(`https://dummyjson.com/products?limit=${limit}&skip=${skip}`)
+    const baseUrl = activeSearch 
+      ? `https://dummyjson.com/products/search?q=${activeSearch}&` 
+      : `https://dummyjson.com/products?`;
+
+    fetch(`${baseUrl}limit=${limit}&skip=${skip}`)
       .then((res) => res.json())
       .then((json) => {
         setData(json);
         setLoading(false);
       });
-  }, [currentPage]); 
+  }, [currentPage, activeSearch]); 
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault(); // Prevents page reload
+    setActiveSearch(inputValue);
+    setCurrentPage(0); // Reset to first page of results
+  };
 
   if (loading) return <p>Loading...</p>;
 
@@ -41,7 +54,27 @@ const Products: React.FC = () => {
   
   return (
      <Container className="py-5">
-      <h2 className="mb-4">Our Products</h2>
+      {/*<h2 className="mb-4">Our Products</h2>*/}
+      <Row className="align-items-center mb-4">
+        <Col md={8}>
+          <h2>Our Products ({data?.total || 0})</h2>
+        </Col>
+        <Col md={4}>
+          {/* 4. Wrap in a Form to handle "Enter" key naturally */}
+          <Form onSubmit={handleSearchSubmit}>
+            <InputGroup>
+              <Form.Control
+                placeholder="Search products..."
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+              />
+              <Button variant="primary" type="submit">
+                Search
+              </Button>
+            </InputGroup>
+          </Form>
+        </Col>
+      </Row>
       <Row g={4}> {/* 'g-4' adds consistent spacing (gutters) between cards */}
         {data.products.map((item: any) => (
           <Col 
